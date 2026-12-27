@@ -7,7 +7,7 @@ export interface NotesState {
   isLoading: boolean;
   loadError: string | null;
   deleteError: string | null;
-  reload(): Promise<void>;
+  reload(): void;
   remove(id: number): Promise<void>;
 }
 
@@ -17,31 +17,45 @@ export function useNotes(): NotesState {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const reload = useCallback(async (): Promise<void> => {
-    setIsLoading(true);
-    setLoadError(null);
-    try {
-      const response = await noteApi.list();
-      setNotes(response.notes);
-    } catch (err) {
-      setLoadError(errorMessage(err));
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    void reload();
-  }, [reload]);
+    let active = true;
 
-  const remove = useCallback(async (id: number): Promise<void> => {
+    noteApi
+      .list()
+      .then((res) => {
+        if (active) {
+          setNotes(res.notes);
+        }
+      })
+      .catch((err: unknown) => {
+        if (active) {
+          setLoadError(errorMessage(err));
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setIsLoading(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [attempt]);
+
+  const reload = useCallback((): void => {
+    setIsLoading(true);
+    setLoadError(null);
+    setAttempt((n) => n + 1);
+  }, []);
+
+  const remove = useCallback((id: number): Promise<void> => {
     setDeleteError(null);
-    try {
-      await noteApi.remove(id);
-      setNotes((current) => current.filter((note) => note.id !== id));
-    } catch (err) {
-      setDeleteError(errorMessage(err));
-    }
+    return noteApi
+      .remove(id)
+      .then(() => setNotes((all) => all.filter((n) => n.id !== id)))
+      .catch((err: unknown) => setDeleteError(errorMessage(err)));
   }, []);
 
   return { notes, isLoading, loadError, deleteError, reload, remove };
