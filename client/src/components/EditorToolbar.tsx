@@ -1,4 +1,4 @@
-import { useEditorState, type Editor } from '@tiptap/react';
+import { useEditorState, type ChainedCommands, type Editor } from '@tiptap/react';
 import type { ReactElement } from 'react';
 
 interface EditorToolbarProps {
@@ -7,54 +7,36 @@ interface EditorToolbarProps {
 
 interface ToolbarItem {
   label: string;
-  isActive: (editor: Editor) => boolean;
-  toggle: (editor: Editor) => void;
+  name: string;
+  level?: 2;
+  toggle: (chain: ChainedCommands) => ChainedCommands;
 }
 
 const ITEMS: ToolbarItem[] = [
-  {
-    label: 'Bold',
-    isActive: (editor) => editor.isActive('bold'),
-    toggle: (editor) => editor.chain().focus().toggleBold().run(),
-  },
-  {
-    label: 'Italic',
-    isActive: (editor) => editor.isActive('italic'),
-    toggle: (editor) => editor.chain().focus().toggleItalic().run(),
-  },
-  {
-    label: 'Heading',
-    isActive: (editor) => editor.isActive('heading', { level: 2 }),
-    toggle: (editor) => editor.chain().focus().toggleHeading({ level: 2 }).run(),
-  },
-  {
-    label: 'Bullet list',
-    isActive: (editor) => editor.isActive('bulletList'),
-    toggle: (editor) => editor.chain().focus().toggleBulletList().run(),
-  },
-  {
-    label: 'Numbered list',
-    isActive: (editor) => editor.isActive('orderedList'),
-    toggle: (editor) => editor.chain().focus().toggleOrderedList().run(),
-  },
+  { label: 'Bold', name: 'bold', toggle: (c) => c.toggleBold() },
+  { label: 'Italic', name: 'italic', toggle: (c) => c.toggleItalic() },
+  { label: 'Heading', name: 'heading', level: 2, toggle: (c) => c.toggleHeading({ level: 2 }) },
+  { label: 'Bullet list', name: 'bulletList', toggle: (c) => c.toggleBulletList() },
+  { label: 'Numbered list', name: 'orderedList', toggle: (c) => c.toggleOrderedList() },
 ];
 
 export function EditorToolbar({ editor }: EditorToolbarProps): ReactElement {
-  const activeItems = useEditorState({
+  const active = useEditorState({
     editor,
-    selector: ({ editor: current }) => ITEMS.map((item) => item.isActive(current)),
+    selector: ({ editor: e }) =>
+      ITEMS.map(({ name, level }) => e.isActive(name, level ? { level } : {})),
   });
 
   return (
     <div className="toolbar" role="toolbar" aria-label="Formatting">
-      {ITEMS.map((item, index) => (
+      {ITEMS.map(({ label, toggle }, i) => (
         <button
-          key={item.label}
+          key={label}
           type="button"
-          aria-pressed={activeItems[index]}
-          onClick={() => item.toggle(editor)}
+          aria-pressed={active[i]}
+          onClick={() => toggle(editor.chain().focus()).run()}
         >
-          {item.label}
+          {label}
         </button>
       ))}
     </div>
