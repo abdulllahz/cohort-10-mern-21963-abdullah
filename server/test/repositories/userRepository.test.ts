@@ -43,4 +43,18 @@ describe('userRepository', () => {
 
     expect(await repository.findById(99)).to.equal(null);
   });
+
+  it('does not read the password hash when loading a profile', async () => {
+    let query = '';
+    const pool = {
+      execute: async (sql: string) => {
+        query = sql;
+        return [[], []];
+      },
+    } as unknown as Pool;
+
+    await createUserRepository(pool).findById(1);
+
+    expect(query).to.not.include('password_hash');
+  });
 });
