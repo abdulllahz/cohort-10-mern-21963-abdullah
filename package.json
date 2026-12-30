@@ -4,7 +4,9 @@
   "scripts": {
     "lint": "eslint .",
     "format": "prettier --write \"{server,client}/{src,test}/**/*.{ts,tsx}\"",
-    "format:check": "prettier --check \"{server,client}/{src,test}/**/*.{ts,tsx}\""
+    "format:check": "prettier --check \"{server,client}/{src,test}/**/*.{ts,tsx}\"",
+    "coverage": "npm run coverage --prefix server && npm run coverage --prefix client && node scripts/rebase-coverage.mjs",
+    "sonar": "npx --yes @sonar/scan@5.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
