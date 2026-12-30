@@ -68,8 +68,25 @@ cd client && npm install && npm run dev   # http://localhost:5173
 npm install && npm run lint && npm run format:check
 ```
 
-With a SonarQube server running, generate both coverage reports and then run:
+### SonarQube
+
+Settings live in `sonar-project.properties`. Start a local server and create a token at
+http://localhost:9000 (first login is `admin` / `admin`):
 
 ```sh
-sonar-scanner -Dsonar.host.url=http://localhost:9000 -Dsonar.token=<your-token>
+docker run -d --name sonarqube -p 9000:9000 sonarqube:community
 ```
+
+Then run from the repository root, after installing dependencies in all three places:
+
+```sh
+export SONAR_HOST_URL=http://localhost:9000
+export SONAR_TOKEN=<your-token>
+npm run coverage
+npm run sonar
+```
+
+In PowerShell, set the two variables with `$env:SONAR_HOST_URL="..."` instead of `export`.
+
+GitHub Actions runs the same scan when the `SONAR_TOKEN` secret and `SONAR_HOST_URL` variable are
+set. The server has to be reachable from GitHub, so a `localhost` address will not work there.

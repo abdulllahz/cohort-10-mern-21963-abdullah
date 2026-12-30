@@ -38,3 +38,21 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  sonarqube:
+    runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npm ci --prefix server && npm ci --prefix client
+      - run: npm run coverage
+      # Skipped until a SonarQube server is configured in the repository settings
+      - if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
+        run: npm run sonar -- -Dsonar.qualitygate.wait=true
